@@ -4,8 +4,8 @@
 //! Uses the caller’s `gcloud auth application-default login` credentials to
 //! act as the play-publisher service account, so no key file is needed.
 
-mod agent;
 mod jar;
+mod piv;
 
 use google_androidpublisher3::api::{Track, TrackRelease};
 use google_androidpublisher3::hyper_rustls::HttpsConnectorBuilder;
@@ -52,7 +52,7 @@ enum PublishError {
     #[error(transparent)]
     Jar(#[from] jar::JarError),
     #[error(transparent)]
-    Sign(#[from] agent::SignError),
+    Sign(#[from] piv::SignError),
     #[error("no user config directory found, so credentials are unavailable")]
     NoConfigDir,
     #[error("could not read {path} (run `gcloud auth application-default login`): {source}")]
@@ -159,7 +159,7 @@ async fn sign(bundle: &[u8]) -> Result<Vec<u8>, PublishError> {
     let certificate =
         Certificate::from_pem(&pem).map_err(|source| PublishError::Certificate { path, source })?;
     let files = jar::signature_files(bundle)?;
-    let signature = agent::sign(&certificate, files.sf.clone()).await?;
+    let signature = piv::sign(&certificate, &files.sf)?;
     let block = jar::signature_block(certificate, &signature)?;
     Ok(jar::signed_bundle(bundle, &files, &block)?)
 }

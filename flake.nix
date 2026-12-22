@@ -205,9 +205,13 @@
           fi
           exec ${gradle}/bin/gradle "''${extra[@]}" "$@"
         '';
+        pkgConfigPath = lib.makeSearchPathOutput "dev" "lib/pkgconfig" [
+          pkgs.sqlite
+          pkgs.pcsclite
+        ];
         developmentEnvironment = ''
           export FLUTTER_ROOT=${flutterDevelopment}
-          export PKG_CONFIG_PATH=${lib.getDev pkgs.sqlite}/lib/pkgconfig
+          export PKG_CONFIG_PATH=${pkgConfigPath}
         '';
         mkApp = name: runtimeInputs: text: let
           package = pkgs.writeShellApplication {
@@ -365,6 +369,8 @@
           version = "0.1.0";
           strictDeps = true;
           cargoExtraArgs = "--package=play-publish";
+          nativeBuildInputs = [pkgs.pkg-config];
+          buildInputs = [pkgs.pcsclite];
         };
 
         dockerImage = pkgs.dockerTools.streamLayeredImage {
@@ -452,7 +458,7 @@
           # android/gradlew execs $NIX_GRADLE when set, so dev-shell builds use
           # the pinned Gradle instead of downloading a distribution to ~/.gradle.
           NIX_GRADLE = "${gradle}/bin/gradle";
-          PKG_CONFIG_PATH = "${lib.getDev pkgs.sqlite}/lib/pkgconfig";
+          PKG_CONFIG_PATH = pkgConfigPath;
         };
 
         packages = {
